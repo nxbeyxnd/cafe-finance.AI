@@ -6,7 +6,7 @@ from collections import Counter
 from .database import database
 
 
-def calculate(query, cart, shop):
+def calculate(query, cart):
     """Суммируем расход по всей корзине, включая общие ингредиенты."""
     total = 0
     lines = []
@@ -46,16 +46,6 @@ def calculate(query, cart, shop):
         total += price * item.count
         lines.append(f"{name} × {item.count} = {price * item.count} ₽")
 
-    stock = dict(query("SELECT ingredient, qty FROM inventory WHERE shop=?", shop))
-    for key, amount in need.items():
-        if stock.get(key, 0) < amount:
-            message = f"Не хватает ингредиента «{key}»."
-            if key in ("обычное", "овсяное", "кокосовое"):
-                for other in ("обычное", "овсяное", "кокосовое"):
-                    if other != key and stock.get(other, 0) >= amount + need[other]:
-                        message += f" Выбрать {other} молоко?"
-                        return {"error": message, "replace": [key, other]}
-            return {"error": message}
     return {"total": total, "lines": lines, "need": dict(need)}
 
 
@@ -65,7 +55,7 @@ def checkout(user, cart, shop, token, expected):
         old = query("SELECT id FROM orders WHERE token=? AND owner=?", token, user).fetchone()
         if old:
             return {"number": old[0]}
-        bill = calculate(query, cart, shop)
+        bill = calculate(query, cart)
         if "error" in bill:
             return bill
         if bill != expected:
@@ -76,9 +66,6 @@ def checkout(user, cart, shop, token, expected):
               number, user, shop, token, bill["total"], time.time())
         for i, item in enumerate(cart):
             query("INSERT INTO order_items VALUES (?,?,?)", number, i, item.model_dump_json())
-        for ingredient, amount in bill["need"].items():
-            query("UPDATE inventory SET qty=qty-? WHERE shop=? AND ingredient=?",
-                  amount, shop, ingredient)
         return {"number": number}
 
 

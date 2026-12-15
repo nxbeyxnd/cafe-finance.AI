@@ -28,7 +28,6 @@ class State(TypedDict, total=False):
     version: int
     confirmed: bool
     log: list
-    replacement: list
 
 
 def router(state):
@@ -36,25 +35,22 @@ def router(state):
     user = state["user"]
     cart = state.get("cart", [])
     confirmed = state.get("confirmed", False)
-    result = {"request": {}, "confirmed": False, "bill": {}, "missing": "", "replacement": []}
+    result = {"request": {}, "confirmed": False, "bill": {}, "missing": ""}
     if not confirmed and text in ("нет", "отмена", "отмени", "отменить", "очистить"):
         return dict(result, cart=[], suggested={}, reply="Заказ отменён.")
     accept = not confirmed and text == "да" and not state.get("bill")
-    replace = state.get("replacement") if accept else None
     select = accept and state.get("suggested") and not cart
-    if not confirmed and text in ("да", "подтверждаю") and not (replace or select):
+    if not confirmed and text in ("да", "подтверждаю") and not select:
         return dict(result, reply="Нет заказа, ожидающего подтверждения.")
     if text in ("привет", "здравствуйте", "старт"):
         past = call("profile", user=user)
         greeting = "С возвращением! Повторить прошлый заказ?" if past["cart"] else "Здравствуйте! Какой вкус любите?"
         return dict(result, reply=greeting)
 
-    direct = confirmed or replace or select
+    direct = confirmed or select
     tool = "ask_cashier" if direct else language.route(text).tool
     data = dict(text=text, cart=cart, suggested=state.get("suggested", {}))
-    if replace:
-        data["replace"] = replace
-    elif select:
+    if select:
         data["accept"] = True
     if confirmed:
         data.update(confirmed=True, bill=state["bill"], token=state["token"])
@@ -82,7 +78,7 @@ def call_agent(state):
         agent = answer(request, tool, "Не удалось обработать запрос. Попробуйте снова.", "failure")
     response = agent["response"]
     result = {"log": state.get("log", []) + [request, response]}
-    for key in ("cart", "suggested", "reply", "missing", "bill", "replacement"):
+    for key in ("cart", "suggested", "reply", "missing", "bill"):
         if key in response["content"]:
             result[key] = response["content"][key]
     if result.get("bill"):

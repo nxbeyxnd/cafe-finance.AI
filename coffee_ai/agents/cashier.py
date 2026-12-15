@@ -37,15 +37,7 @@ def parse_order(state):
     request = state["request"]
     data = request["content"]
     user = state["user"]
-    if data.get("replace"):
-        old, new = data["replace"]
-        items = [Item(**row) for row in data["cart"]]
-        for item in items:
-            if item.milk == old or (old == "обычное" and not item.milk
-                                    and item.product in ("латте", "капучино", "какао")):
-                item.milk = new
-        order = language.Order(action="cart", cart=items)
-    elif data.get("accept"):
+    if data.get("accept"):
         order = language.Order(action="cart", cart=[Item(**data["suggested"])])
     else:
         order = language.parse_order(data["text"], data["cart"], data["suggested"])
@@ -73,7 +65,7 @@ def quote(state):
     bill = call("quote", cart=cart)
     if "error" in bill:
         return answer(request, "quote", bill["error"], "refuse", cart=cart,
-                      missing=bill["error"], replacement=bill.get("replace", []))
+                      missing=bill["error"])
     receipt = "\n".join(bill["lines"])
     text = f"{receipt}\nИтого {bill['total']} ₽. Подтверждаете? Можно изменить заказ или отменить."
     return answer(request, "quote", text, cart=cart, bill=bill)

@@ -58,17 +58,12 @@ def test_repeat(chat):
     result = chat("Повтори прошлый заказ", "anna", "two")
     assert result["bill"]["total"] == 260
     assert len(result["messages"]) == 2
-    with database(True) as query:
-        query("UPDATE inventory SET qty=0 WHERE ingredient='овсяное'")
-    assert not chat("повтори", "anna", "three")["bill"]
 
 
 def test_milk(chat):
     result = chat("латте на кокосовом")
-    assert "обычное" in result["reply"]
-    assert not result["bill"]
-    assert chat("да")["bill"]["total"] == 220
-    assert not history("new")["cart"]
+    assert result["bill"]["total"] == 260
+    assert result["cart"][0]["milk"] == "кокосовое"
     assert chat("на обычном")["bill"]["total"] == 220
     chat("да")
     assert history("new")["cart"][0]["milk"] == "обычное"
@@ -94,24 +89,35 @@ def test_confirm(chat):
     assert "не найден" in chat("статус 2", "anna")["reply"]
     with database(True) as query:
         assert query("SELECT COUNT(*) FROM orders").fetchone()[0] == 2
-        assert query("SELECT qty FROM inventory WHERE ingredient='кофе'").fetchone()[0] == 99
         query("UPDATE orders SET created=0")
     assert "выдан" in chat("статус")["reply"]
 
 
-def test_price_and_stock(chat):
-    assert not chat("два брауни")["bill"]
-    chat("отмена")
+def test_unlimited_stock(chat):
+    for thread in ("first", "second"):
+        assert chat("два брауни", thread=thread)["bill"]["total"] == 300
+        chat("да", thread=thread)
+        assert history("new")["cart"][0]["count"] == 2
+    with database() as query:
+        assert query("SELECT COUNT(*) FROM orders WHERE owner='new'").fetchone()[0] == 2
+
+
+def test_migrate_inventory(chat):
+    with database(True) as query:
+        query("CREATE TABLE inventory (shop integer, ingredient text, qty integer)")
+        query("INSERT INTO inventory VALUES (1, 'брауни', 0)")
+    seed()
+    with database() as query:
+        assert not query("SELECT name FROM sqlite_master WHERE name='inventory'").fetchone()
+    assert history("anna")["cart"][0]["product"] == "латте"
+    assert chat("брауни")["bill"]["total"] == 150
+
+
+def test_price_change(chat):
     chat("латте")
     with database(True) as query:
         query("UPDATE products SET price=300 WHERE name='латте'")
     assert "изменились" in chat("да")["reply"]
-    assert not history("new")["cart"]
-    chat("отмена")
-    chat("брауни")
-    with database(True) as query:
-        query("UPDATE inventory SET qty=0 WHERE ingredient='брауни'")
-    assert "Не хватает" in chat("да")["reply"]
     assert not history("new")["cart"]
 
 

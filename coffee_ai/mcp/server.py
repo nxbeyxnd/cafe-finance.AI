@@ -24,18 +24,16 @@ def menu(taste: str = "", budget: int = 10000, season: str = "",
     options = []
     with database() as query:
         rows = query(
-            "SELECT name,kind,taste,season FROM products WHERE price<=? "
-            "AND (' ' || taste || ' ') LIKE ? AND (?='' OR season=?) ORDER BY price DESC",
-            budget, f"% {taste} %" if taste else "%", season, season)
+            "SELECT name,kind,taste,season FROM products")
         for name, kind, flavor, period in rows.fetchall():
             item = Item(product=name, milk=milk, large=large)
-            bill = calculate(query, [item], shop)
+            bill = calculate(query, [item])
             if "error" in bill or bill["total"] > budget:
                 continue
             pair = query("SELECT dessert FROM product_pairings WHERE drink=?", name).fetchone()
             dessert = ""
             if pair:
-                combo = calculate(query, [item, Item(product=pair[0])], shop)
+                combo = calculate(query, [item, Item(product=pair[0])])
                 if combo.get("total", budget + 1) <= budget:
                     dessert = pair[0]
             options.append(dict(item=item.model_dump(), kind=kind, taste=flavor,
@@ -46,9 +44,9 @@ def menu(taste: str = "", budget: int = 10000, season: str = "",
 
 @server.tool()
 def quote(cart: list[Item], shop: int = 1) -> dict:
-    """Проверить ингредиенты, остатки и стоимость корзины."""
+    """Проверить состав и стоимость корзины."""
     with database() as query:
-        return calculate(query, cart, shop)
+        return calculate(query, cart)
 
 
 @server.tool()
