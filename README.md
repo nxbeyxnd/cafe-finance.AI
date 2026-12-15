@@ -1,1 +1,1 @@
-# cafe-finance.AI
+# Coffee.AI

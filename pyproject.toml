@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coffee-ai"
+version = "0.1.0"
+description = "Текстовый чат кофейни на LangGraph"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "langgraph>=1,<2",
+    "langchain-openai>=1,<2",
+    "langgraph-checkpoint-redis>=0.3,<1",
+    "mcp>=1.30,<2",
+    "gradio>=6,<7",
+    "psycopg[binary]>=3,<4",
+    "python-dotenv",
+    "pydantic>=2,<3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+coffee-ai = "coffee_ai.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["coffee_ai", "coffee_ai.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

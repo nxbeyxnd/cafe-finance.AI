@@ -1,0 +1,11 @@
+**
+!README.md
+!pyproject.toml
+!coffee_ai/
+!coffee_ai/**/*.py
+!tests/
+!tests/**/*.py
+**/__pycache__/
+**/*.pyc
+.env*
+*.db*
