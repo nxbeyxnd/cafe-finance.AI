@@ -10,3 +10,7 @@
 ## Bugfix
 1. Поправить тупорылого баристу, который постоянно спрашивать добавить латте?
 2. ?
+
+
+docker compose up
+docker compose up restart app mcp 
