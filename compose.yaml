@@ -3,10 +3,13 @@ services:
     build:
       context: .
       target: app
+    volumes:
+      - ./coffee_ai:/app/coffee_ai:ro
     ports: ["127.0.0.1:7860:7860"]
     env_file:
       - ./.env
     environment:
+      PYTHONPATH: /app
       REDIS_URL: redis://redis:6379
       MCP_URL: http://mcp:8000/mcp
       GRADIO_SERVER_NAME: 0.0.0.0
@@ -24,7 +27,10 @@ services:
     build:
       context: .
       target: mcp
+    volumes:
+      - ./coffee_ai:/app/coffee_ai:ro
     environment:
+      PYTHONPATH: /app
       DATABASE_URL: postgresql://coffee:coffee@postgres:5432/coffee
       MCP_HOST: 0.0.0.0
     depends_on:

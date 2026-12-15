@@ -18,27 +18,14 @@ async def health(request):
 
 
 @server.tool()
-def menu(taste: str = "", budget: int = 10000, season: str = "",
-         shop: int = 1, milk: str = "", large: bool = False) -> dict:
-    """Подобрать доступные позиции по вкусу, сезону и цене."""
+def menu() -> dict:
+    """Вернуть все позиции из таблицы products."""
     options = []
     with database() as query:
-        rows = query(
-            "SELECT name,kind,taste,season FROM products")
-        for name, kind, flavor, period in rows.fetchall():
-            item = Item(product=name, milk=milk, large=large)
-            bill = calculate(query, [item])
-            if "error" in bill or bill["total"] > budget:
-                continue
-            pair = query("SELECT dessert FROM product_pairings WHERE drink=?", name).fetchone()
-            dessert = ""
-            if pair:
-                combo = calculate(query, [item, Item(product=pair[0])])
-                if combo.get("total", budget + 1) <= budget:
-                    dessert = pair[0]
-            options.append(dict(item=item.model_dump(), kind=kind, taste=flavor,
-                                season=period, price=bill["total"], dessert=dessert,
-                                ingredients=list(bill["need"])))
+        rows = query("SELECT name, price, kind, taste, season FROM products")
+        for name, price, kind, flavor, period in rows.fetchall():
+            item = Item(product=name)
+            options.append(dict(item=item.model_dump(), kind = kind, taste = flavor, season = period, price = price))
     return {"options": options}
 
 
